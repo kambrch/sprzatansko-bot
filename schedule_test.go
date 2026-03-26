@@ -10,7 +10,7 @@ import (
 )
 
 func date(s string) time.Time {
-	t, err := time.Parse("2006-01-02", s)
+	t, err := time.Parse(dateLayout, s)
 	if err != nil {
 		panic(err)
 	}
@@ -126,59 +126,33 @@ func TestGetDutyForWeek_HappyPath(t *testing.T) {
 	}
 }
 
-func TestGetDutyForWeek_HTTP403(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusForbidden)
-		_, _ = w.Write([]byte(`{"error": "API key not valid"}`))
-	}))
-	defer srv.Close()
-
-	_, _, err := getDutyForWeek(srv.URL, "sheet-id", "bad-key", date("2026-03-25"))
-	if err == nil {
-		t.Fatal("expected error for 403 response")
+func TestGetDutyForWeek_Errors(t *testing.T) {
+	tests := []struct {
+		name      string
+		status    int
+		body      string
+		wantInErr string
+	}{
+		{"HTTP 403", http.StatusForbidden, `{"error": "API key not valid"}`, ""},
+		{"HTTP 404", http.StatusNotFound, `{"error": "Spreadsheet not found"}`, "no sheet found for year"},
+		{"HTTP 400", http.StatusBadRequest, `{"error": "Unable to parse range"}`, "no sheet found for year"},
+		{"malformed JSON", http.StatusOK, `not json`, ""},
 	}
-}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer srv.Close()
 
-func TestGetDutyForWeek_HTTP404(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-		_, _ = w.Write([]byte(`{"error": "Spreadsheet not found"}`))
-	}))
-	defer srv.Close()
-
-	_, _, err := getDutyForWeek(srv.URL, "bad-id", "api-key", date("2026-03-25"))
-	if err == nil {
-		t.Fatal("expected error for 404 response")
-	}
-	if !strings.Contains(err.Error(), "no sheet found for year") {
-		t.Errorf("expected 'no sheet found for year' in error, got: %v", err)
-	}
-}
-
-func TestGetDutyForWeek_HTTP400(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusBadRequest)
-		_, _ = w.Write([]byte(`{"error": "Unable to parse range"}`))
-	}))
-	defer srv.Close()
-
-	_, _, err := getDutyForWeek(srv.URL, "sheet-id", "api-key", date("2026-03-25"))
-	if err == nil {
-		t.Fatal("expected error for 400 response")
-	}
-	if !strings.Contains(err.Error(), "no sheet found for year") {
-		t.Errorf("expected 'no sheet found for year' in error, got: %v", err)
-	}
-}
-
-func TestGetDutyForWeek_MalformedJSON(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`not json`))
-	}))
-	defer srv.Close()
-
-	_, _, err := getDutyForWeek(srv.URL, "sheet-id", "api-key", date("2026-03-25"))
-	if err == nil {
-		t.Fatal("expected error for malformed JSON")
+			_, _, err := getDutyForWeek(srv.URL, "sheet-id", "api-key", date("2026-03-25"))
+			if err == nil {
+				t.Fatal("expected error")
+			}
+			if tt.wantInErr != "" && !strings.Contains(err.Error(), tt.wantInErr) {
+				t.Errorf("expected %q in error, got: %v", tt.wantInErr, err)
+			}
+		})
 	}
 }

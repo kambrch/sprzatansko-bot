@@ -11,6 +11,8 @@ import (
 	"time"
 )
 
+const dateLayout = "2006-01-02"
+
 type scheduleRow struct {
 	date   time.Time
 	people []string
@@ -30,7 +32,7 @@ func mondayOf(t time.Time) time.Time {
 // Returns the people and the Monday date string. If no match, returns nil people.
 func findDuty(rows []scheduleRow, now time.Time) (people []string, weekStart string) {
 	monday := mondayOf(now)
-	weekStart = monday.Format("2006-01-02")
+	weekStart = monday.Format(dateLayout)
 	for _, r := range rows {
 		if r.date.Equal(monday) {
 			return r.people, weekStart
@@ -52,7 +54,7 @@ func parseRows(values [][]string) []scheduleRow {
 		if len(row) == 0 {
 			continue
 		}
-		d, err := time.Parse("2006-01-02", strings.TrimSpace(row[0]))
+		d, err := time.Parse(dateLayout, strings.TrimSpace(row[0]))
 		if err != nil {
 			log.Printf("schedule: skipping row %d: cannot parse date %q: %v", i+1, row[0], err)
 			continue
@@ -71,12 +73,13 @@ func parseRows(values [][]string) []scheduleRow {
 
 const sheetsBaseURL = "https://sheets.googleapis.com/v4/spreadsheets"
 
+var sheetsClient = &http.Client{Timeout: 10 * time.Second}
+
 func fetchSheet(baseURL, sheetsID, apiKey string, year int) ([][]string, error) {
 	sheetName := strconv.Itoa(year)
 	url := fmt.Sprintf("%s/%s/values/%s!A:C?key=%s", baseURL, sheetsID, sheetName, apiKey)
 
-	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Get(url) //nolint:gosec // URL built from validated env vars, not user input
+	resp, err := sheetsClient.Get(url) //nolint:gosec // URL built from validated env vars, not user input
 	if err != nil {
 		return nil, fmt.Errorf("sheets request failed: %w", err)
 	}
