@@ -76,7 +76,7 @@ func fetchSheet(baseURL, sheetsID, apiKey string, year int) ([][]string, error) 
 	url := fmt.Sprintf("%s/%s/values/%s!A:C?key=%s", baseURL, sheetsID, sheetName, apiKey)
 
 	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Get(url)
+	resp, err := client.Get(url) //nolint:gosec // URL built from validated env vars, not user input
 	if err != nil {
 		return nil, fmt.Errorf("sheets request failed: %w", err)
 	}
