@@ -33,7 +33,7 @@ func TestMondayOf(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := mondayOf(date(tt.input))
 			if got != date(tt.expect) {
-				t.Errorf("mondayOf(%s) = %s, want %s", tt.input, got.Format("2006-01-02"), tt.expect)
+				t.Errorf("mondayOf(%s) = %s, want %s", tt.input, got.Format(dateLayout), tt.expect)
 			}
 		})
 	}
@@ -73,6 +73,48 @@ func TestFindDuty(t *testing.T) {
 				if people[i] != tt.wantPeople[i] {
 					t.Errorf("people[%d] = %s, want %s", i, people[i], tt.wantPeople[i])
 				}
+			}
+		})
+	}
+}
+
+func TestFormatDutyMessage(t *testing.T) {
+	tests := []struct {
+		name      string
+		people    []string
+		weekStart string
+		want      string
+	}{
+		{
+			"two people",
+			[]string{"Alice", "Bob"},
+			"2026-03-23",
+			"Dyżurni na tydzień zaczynający się od 2026-03-23:\nAlice\nBob",
+		},
+		{
+			"one person",
+			[]string{"Alice"},
+			"2026-03-23",
+			"Dyżurni na tydzień zaczynający się od 2026-03-23:\nAlice",
+		},
+		{
+			"unassigned nil",
+			nil,
+			"2026-03-23",
+			"Brak dyżurnych na tydzień zaczynający się od 2026-03-23.",
+		},
+		{
+			"unassigned empty slice",
+			[]string{},
+			"2026-03-23",
+			"Brak dyżurnych na tydzień zaczynający się od 2026-03-23.",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := FormatDutyMessage(tt.people, tt.weekStart)
+			if got != tt.want {
+				t.Errorf("FormatDutyMessage() = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -133,10 +175,10 @@ func TestGetDutyForWeek_Errors(t *testing.T) {
 		body      string
 		wantInErr string
 	}{
-		{"HTTP 403", http.StatusForbidden, `{"error": "API key not valid"}`, ""},
+		{"HTTP 403", http.StatusForbidden, `{"error": "API key not valid"}`, "sheets API error"},
 		{"HTTP 404", http.StatusNotFound, `{"error": "Spreadsheet not found"}`, "no sheet found for year"},
 		{"HTTP 400", http.StatusBadRequest, `{"error": "Unable to parse range"}`, "no sheet found for year"},
-		{"malformed JSON", http.StatusOK, `not json`, ""},
+		{"malformed JSON", http.StatusOK, `not json`, "parsing sheets JSON"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -41,6 +41,16 @@ func findDuty(rows []scheduleRow, now time.Time) (people []string, weekStart str
 	return nil, weekStart
 }
 
+// FormatDutyMessage formats the duty information for a given week.
+// Returns a Polish-language message listing the assigned people,
+// or a "no duty assigned" message if people is empty.
+func FormatDutyMessage(people []string, weekStart string) string {
+	if len(people) == 0 {
+		return fmt.Sprintf("Brak dyżurnych na tydzień zaczynający się od %s.", weekStart)
+	}
+	return fmt.Sprintf("Dyżurni na tydzień zaczynający się od %s:\n%s", weekStart, strings.Join(people, "\n"))
+}
+
 type sheetsResponse struct {
 	Values [][]string `json:"values"`
 }
