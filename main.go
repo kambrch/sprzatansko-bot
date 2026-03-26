@@ -2,10 +2,8 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"os"
-	"strings"
 	"time"
 
 	telebot "gopkg.in/telebot.v4"
@@ -40,11 +38,7 @@ func main() {
 			log.Printf("/duty error: %v", err)
 			return c.Send("Nie udało się sprawdzić grafiku. Spróbuj ponownie później.")
 		}
-		if len(people) == 0 {
-			return c.Send(fmt.Sprintf("Brak dyżurnych na tydzień zaczynający się od %s.", weekStart))
-		}
-		msg := fmt.Sprintf("Dyżurni na tydzień zaczynający się od %s:\n%s", weekStart, strings.Join(people, "\n"))
-		return c.Send(msg)
+		return c.Send(FormatDutyMessage(people, weekStart))
 	})
 
 	b.Start()
