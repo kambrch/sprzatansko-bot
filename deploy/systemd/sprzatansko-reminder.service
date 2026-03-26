@@ -1,0 +1,8 @@
+[Unit]
+Description=Send weekly cleaning duty reminder
+Requires=sprzatansko-bot.service
+After=sprzatansko-bot.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo "remind" | socat - UNIX-CONNECT:/run/sprzatansko-bot/bot.sock'

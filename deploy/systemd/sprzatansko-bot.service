@@ -1,0 +1,15 @@
+[Unit]
+Description=Sprzatansko Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/sprzatansko-bot/sprzatansko-bot
+EnvironmentFile=/opt/sprzatansko-bot/.env
+RuntimeDirectory=sprzatansko-bot
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
