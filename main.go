@@ -2,8 +2,12 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
+	"os/signal"
+	"strconv"
+	"syscall"
 	"time"
 
 	telebot "gopkg.in/telebot.v4"
@@ -13,9 +17,20 @@ func main() {
 	botToken := os.Getenv("bot_token")
 	sheetsID := os.Getenv("google_sheets_id")
 	apiKey := os.Getenv("google_api_key")
+	groupChatIDStr := os.Getenv("group_chat_id")
+	socketPath := os.Getenv("socket_path")
 
-	if botToken == "" || sheetsID == "" || apiKey == "" {
-		log.Fatal("missing required env vars: bot_token, google_sheets_id, google_api_key")
+	if botToken == "" || sheetsID == "" || apiKey == "" || groupChatIDStr == "" {
+		log.Fatal("missing required env vars: bot_token, google_sheets_id, google_api_key, group_chat_id")
+	}
+
+	groupChatID, err := strconv.ParseInt(groupChatIDStr, 10, 64)
+	if err != nil {
+		log.Fatalf("invalid group_chat_id %q: %v", groupChatIDStr, err) //nolint:gosec // groupChatIDStr is a trusted env var
+	}
+
+	if socketPath == "" {
+		socketPath = "/run/sprzatansko-bot/bot.sock"
 	}
 
 	pref := telebot.Settings{
@@ -40,6 +55,42 @@ func main() {
 		}
 		return c.Send(FormatDutyMessage(people, weekStart))
 	})
+
+	remindHandler := func(cmd string) string {
+		if cmd != "remind" {
+			return "unknown command\n"
+		}
+		people, weekStart, err := GetDutyForWeek(sheetsID, apiKey, time.Now())
+		if err != nil {
+			log.Printf("remind error: %v", err)
+			return fmt.Sprintf("error: %v\n", err)
+		}
+		msg := FormatDutyMessage(people, weekStart)
+		if len(people) == 0 {
+			msg += "\nZgłoś się na ochotnika!"
+		}
+		_, err = b.Send(&telebot.Chat{ID: groupChatID}, msg)
+		if err != nil {
+			log.Printf("remind send error: %v", err)
+			return fmt.Sprintf("error: %v\n", err)
+		}
+		return "ok\n"
+	}
+
+	ln, done, err := startSocketListener(socketPath, remindHandler)
+	if err != nil {
+		log.Fatalf("socket listener: %v", err)
+	}
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+	go func() {
+		<-sigCh
+		log.Println("shutting down...")
+		_ = ln.Close()
+		<-done
+		b.Stop()
+	}()
 
 	b.Start()
 }

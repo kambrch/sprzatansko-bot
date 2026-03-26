@@ -19,7 +19,7 @@ const socketReadTimeout = 10 * time.Second
 // Returns the listener (for graceful shutdown) and a channel that closes
 // when the accept loop exits.
 func startSocketListener(path string, handler func(cmd string) string) (net.Listener, <-chan struct{}, error) {
-	_ = os.Remove(path) // remove stale socket from previous run
+	_ = os.Remove(path) //nolint:gosec // path comes from trusted env var / default constant
 
 	ln, err := net.Listen("unix", path)
 	if err != nil {
