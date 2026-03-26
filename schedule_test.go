@@ -1,6 +1,10 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -71,5 +75,110 @@ func TestFindDuty(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestParseRows(t *testing.T) {
+	values := [][]string{
+		{"Tydzień zaczynający się od", "Osoba 1", "Osoba 2"},
+		{"2026-03-23", "", ""},
+		{"2026-03-30", "Andrii Stelmashchuk", ""},
+		{"2026-04-06", "Kinga Knapik", "Martyna Sabat"},
+		{"not-a-date", "Someone", ""},
+		{},
+	}
+	rows := parseRows(values)
+	if len(rows) != 3 {
+		t.Fatalf("got %d rows, want 3 (unparseable date row and empty row should be skipped)", len(rows))
+	}
+	if len(rows[0].people) != 0 {
+		t.Errorf("row 0 people = %v, want empty", rows[0].people)
+	}
+	if len(rows[1].people) != 1 || rows[1].people[0] != "Andrii Stelmashchuk" {
+		t.Errorf("row 1 people = %v, want [Andrii Stelmashchuk]", rows[1].people)
+	}
+	if len(rows[2].people) != 2 {
+		t.Errorf("row 2 people = %v, want 2 people", rows[2].people)
+	}
+}
+
+func TestGetDutyForWeek_HappyPath(t *testing.T) {
+	resp := sheetsResponse{
+		Values: [][]string{
+			{"Header", "Osoba 1", "Osoba 2"},
+			{"2026-03-23", "Alice", "Bob"},
+		},
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(resp)
+	}))
+	defer srv.Close()
+
+	people, weekStart, err := getDutyForWeek(srv.URL, "sheet-id", "api-key", date("2026-03-25"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if weekStart != "2026-03-23" {
+		t.Errorf("weekStart = %s, want 2026-03-23", weekStart)
+	}
+	if len(people) != 2 || people[0] != "Alice" || people[1] != "Bob" {
+		t.Errorf("people = %v, want [Alice Bob]", people)
+	}
+}
+
+func TestGetDutyForWeek_HTTP403(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"error": "API key not valid"}`))
+	}))
+	defer srv.Close()
+
+	_, _, err := getDutyForWeek(srv.URL, "sheet-id", "bad-key", date("2026-03-25"))
+	if err == nil {
+		t.Fatal("expected error for 403 response")
+	}
+}
+
+func TestGetDutyForWeek_HTTP404(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"error": "Spreadsheet not found"}`))
+	}))
+	defer srv.Close()
+
+	_, _, err := getDutyForWeek(srv.URL, "bad-id", "api-key", date("2026-03-25"))
+	if err == nil {
+		t.Fatal("expected error for 404 response")
+	}
+	if !strings.Contains(err.Error(), "no sheet found for year") {
+		t.Errorf("expected 'no sheet found for year' in error, got: %v", err)
+	}
+}
+
+func TestGetDutyForWeek_HTTP400(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error": "Unable to parse range"}`))
+	}))
+	defer srv.Close()
+
+	_, _, err := getDutyForWeek(srv.URL, "sheet-id", "api-key", date("2026-03-25"))
+	if err == nil {
+		t.Fatal("expected error for 400 response")
+	}
+	if !strings.Contains(err.Error(), "no sheet found for year") {
+		t.Errorf("expected 'no sheet found for year' in error, got: %v", err)
+	}
+}
+
+func TestGetDutyForWeek_MalformedJSON(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`not json`))
+	}))
+	defer srv.Close()
+
+	_, _, err := getDutyForWeek(srv.URL, "sheet-id", "api-key", date("2026-03-25"))
+	if err == nil {
+		t.Fatal("expected error for malformed JSON")
 	}
 }
