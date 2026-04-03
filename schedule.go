@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -12,6 +13,9 @@ import (
 )
 
 const dateLayout = "2006-01-02"
+
+// ErrNoSheet is returned when the Google Sheets API has no tab for the requested year.
+var ErrNoSheet = errors.New("no sheet for year")
 
 type scheduleRow struct {
 	date   time.Time
@@ -102,7 +106,7 @@ func fetchSheet(baseURL, sheetsID, apiKey string, year int) ([][]string, error) 
 
 	if resp.StatusCode != http.StatusOK {
 		if resp.StatusCode == http.StatusBadRequest || resp.StatusCode == http.StatusNotFound {
-			return nil, fmt.Errorf("no sheet found for year %d (HTTP %d): %s", year, resp.StatusCode, string(body))
+			return nil, fmt.Errorf("no sheet found for year %d (HTTP %d): %w", year, resp.StatusCode, ErrNoSheet)
 		}
 		return nil, fmt.Errorf("sheets API error (HTTP %d): %s", resp.StatusCode, string(body))
 	}

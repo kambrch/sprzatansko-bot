@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -170,15 +171,16 @@ func TestGetDutyForWeek_HappyPath(t *testing.T) {
 
 func TestGetDutyForWeek_Errors(t *testing.T) {
 	tests := []struct {
-		name      string
-		status    int
-		body      string
-		wantInErr string
+		name        string
+		status      int
+		body        string
+		wantInErr   string
+		wantNoSheet bool
 	}{
-		{"HTTP 403", http.StatusForbidden, `{"error": "API key not valid"}`, "sheets API error"},
-		{"HTTP 404", http.StatusNotFound, `{"error": "Spreadsheet not found"}`, "no sheet found for year"},
-		{"HTTP 400", http.StatusBadRequest, `{"error": "Unable to parse range"}`, "no sheet found for year"},
-		{"malformed JSON", http.StatusOK, `not json`, "parsing sheets JSON"},
+		{"HTTP 403", http.StatusForbidden, `{"error": "API key not valid"}`, "sheets API error", false},
+		{"HTTP 404", http.StatusNotFound, `{"error": "Spreadsheet not found"}`, "no sheet found for year", true},
+		{"HTTP 400", http.StatusBadRequest, `{"error": "Unable to parse range"}`, "no sheet found for year", true},
+		{"malformed JSON", http.StatusOK, `not json`, "parsing sheets JSON", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -194,6 +196,12 @@ func TestGetDutyForWeek_Errors(t *testing.T) {
 			}
 			if tt.wantInErr != "" && !strings.Contains(err.Error(), tt.wantInErr) {
 				t.Errorf("expected %q in error, got: %v", tt.wantInErr, err)
+			}
+			if tt.wantNoSheet && !errors.Is(err, ErrNoSheet) {
+				t.Errorf("expected errors.Is(err, ErrNoSheet) to be true, got: %v", err)
+			}
+			if !tt.wantNoSheet && errors.Is(err, ErrNoSheet) {
+				t.Errorf("expected errors.Is(err, ErrNoSheet) to be false, got: %v", err)
 			}
 		})
 	}
