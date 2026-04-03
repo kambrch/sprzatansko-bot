@@ -1,0 +1,18 @@
+version: "2"
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - gocritic
+    - revive
+    - errorlint
+    - gosec
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

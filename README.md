@@ -109,7 +109,7 @@ If the week is unassigned:
 No cleaning duty assigned for this week.
 ```
 
-### 4.3 Empty Week Detection
+### 4.3 Empty Week Detection (to be implemented)
 
 Trigger
 
@@ -132,7 +132,7 @@ Cleaning duty for week YYYY-WW is still unassigned.
 Please volunteer.
 ```
 
-### 4.4 Duty Enforcement
+### 4.4 Duty Enforcement (to be implemented)
 
 Trigger
 

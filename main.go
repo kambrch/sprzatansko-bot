@@ -81,6 +81,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("socket listener: %v", err)
 	}
+	defer func() { _ = os.Remove(socketPath) }() //nolint:gosec // path from env var
 
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)

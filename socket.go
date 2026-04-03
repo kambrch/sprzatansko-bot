@@ -1,4 +1,3 @@
-// Package main is the entry point for the sprzatansko Telegram bot.
 package main
 
 import (
@@ -55,6 +54,7 @@ func handleConn(conn net.Conn, handler func(cmd string) string) {
 		return
 	}
 
+	_ = conn.SetWriteDeadline(time.Now().Add(socketReadTimeout))
 	resp := handler(cmd)
 	_, err := conn.Write([]byte(resp))
 	if err != nil {
