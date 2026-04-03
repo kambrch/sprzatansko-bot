@@ -13,6 +13,20 @@ import (
 	telebot "gopkg.in/telebot.v4"
 )
 
+// checkAheadWeek fetches duty 14 days ahead of now and calls notify if that week is unassigned.
+// Returns ErrNoSheet if the ahead week's year sheet does not exist yet.
+func checkAheadWeek(baseURL, sheetsID, apiKey string, now time.Time, notify func(string) error) error {
+	ahead := now.AddDate(0, 0, 14)
+	people, weekStart, err := getDutyForWeek(baseURL, sheetsID, apiKey, ahead)
+	if err != nil {
+		return err
+	}
+	if len(people) == 0 {
+		return notify(fmt.Sprintf("Brak dyżurnych na tydzień zaczynający się od %s.\nZgłoś się na ochotnika!", weekStart))
+	}
+	return nil
+}
+
 func main() {
 	botToken := os.Getenv("bot_token")
 	sheetsID := os.Getenv("google_sheets_id")
