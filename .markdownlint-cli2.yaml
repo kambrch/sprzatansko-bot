@@ -7,7 +7,6 @@ globs:
 ignores:
   - "vendor/**"
   - "node_modules/**"
-  - "docs/superpowers/**"
 
 config:
   # Allow long lines — documentation often has URLs and tables
