@@ -63,7 +63,7 @@ func main() {
 	})
 
 	b.Handle("/duty", func(c telebot.Context) error {
-		people, weekStart, err := GetDutyForWeek(sheetsID, apiKey, time.Now())
+		people, weekStart, err := getDutyForWeek(sheetsBaseURL, sheetsID, apiKey, time.Now())
 		if err != nil {
 			log.Printf("/duty error: %v", err)
 			return c.Send("Nie udało się sprawdzić grafiku. Spróbuj ponownie później.")
@@ -75,7 +75,7 @@ func main() {
 		if cmd != "remind" {
 			return "unknown command\n"
 		}
-		people, weekStart, err := GetDutyForWeek(sheetsID, apiKey, time.Now())
+		people, weekStart, err := getDutyForWeek(sheetsBaseURL, sheetsID, apiKey, time.Now())
 		if err != nil {
 			log.Printf("remind error: %v", err)
 			return fmt.Sprintf("error: %v\n", err)

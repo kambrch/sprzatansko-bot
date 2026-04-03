@@ -118,13 +118,6 @@ func fetchSheet(baseURL, sheetsID, apiKey string, year int) ([][]string, error) 
 	return sr.Values, nil
 }
 
-// GetDutyForWeek fetches the schedule from Google Sheets and returns the
-// assigned people for the week containing now.
-// On error, people and weekStart are undefined.
-func GetDutyForWeek(sheetsID, apiKey string, now time.Time) ([]string, string, error) {
-	return getDutyForWeek(sheetsBaseURL, sheetsID, apiKey, now)
-}
-
 func getDutyForWeek(baseURL, sheetsID, apiKey string, now time.Time) ([]string, string, error) {
 	values, err := fetchSheet(baseURL, sheetsID, apiKey, now.Year())
 	if err != nil {
