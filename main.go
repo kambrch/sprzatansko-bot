@@ -2,6 +2,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -86,6 +87,17 @@ func main() {
 		_, err = b.Send(&telebot.Chat{ID: groupChatID}, msg)
 		if err != nil {
 			log.Printf("remind send error: %v", err)
+			return fmt.Sprintf("error: %v\n", err)
+		}
+		err = checkAheadWeek(sheetsBaseURL, sheetsID, apiKey, time.Now(), func(aheadMsg string) error {
+			_, sendErr := b.Send(&telebot.Chat{ID: groupChatID}, aheadMsg)
+			return sendErr
+		})
+		switch {
+		case errors.Is(err, ErrNoSheet):
+			log.Printf("remind: no sheet for ahead week, skipping empty-week check")
+		case err != nil:
+			log.Printf("remind: ahead-week error: %v", err)
 			return fmt.Sprintf("error: %v\n", err)
 		}
 		return "ok\n"
