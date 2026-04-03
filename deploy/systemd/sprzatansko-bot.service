@@ -1,12 +1,16 @@
 [Unit]
 Description=Sprzatansko Telegram Bot
-After=network-online.target
+After=network-online.target docker.service
 Wants=network-online.target
+Requires=docker.service
 
 [Service]
 Type=simple
-ExecStart=/opt/sprzatansko-bot/sprzatansko-bot
-EnvironmentFile=/opt/sprzatansko-bot/.env
+ExecStart=docker run --rm --name sprzatansko-bot \
+  --env-file /opt/sprzatansko-bot/.env \
+  -v /run/sprzatansko-bot:/run/sprzatansko-bot \
+  git.kambr.pl/kamash/sprzatansko-bot:latest
+ExecStop=docker stop sprzatansko-bot
 RuntimeDirectory=sprzatansko-bot
 Restart=on-failure
 RestartSec=5
