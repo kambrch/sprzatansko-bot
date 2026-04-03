@@ -109,7 +109,7 @@ If the week is unassigned:
 No cleaning duty assigned for this week.
 ```
 
-### 4.3 Empty Week Detection (to be implemented)
+### 4.3 Empty Week Detection
 
 Trigger
 
@@ -131,34 +131,6 @@ Message format
 Cleaning duty for week YYYY-WW is still unassigned.
 Please volunteer.
 ```
-
-### 4.4 Duty Enforcement (to be implemented)
-
-Trigger
-
-Executed one week before the target week.
-
-Condition
-
-Target week has no assigned users.
-
-Procedure
-
-1. Select a member randomly from a predefined list of eligible users.
-2. Assign that user to the week.
-3. Notify the group.
-
-Message format
-
-```text
-No volunteer for week YYYY-WW.
-
-@user has been randomly assigned to cleaning duty.
-```
-
-Optional improvement
-
-- exclude users who had duty recently
 
 ## 5. Configuration
 
