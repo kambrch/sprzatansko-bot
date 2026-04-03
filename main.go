@@ -29,19 +29,19 @@ func checkAheadWeek(baseURL, sheetsID, apiKey string, now time.Time, notify func
 }
 
 func main() {
-	botToken := os.Getenv("bot_token")
-	sheetsID := os.Getenv("google_sheets_id")
-	apiKey := os.Getenv("google_api_key")
-	groupChatIDStr := os.Getenv("group_chat_id")
-	socketPath := os.Getenv("socket_path")
+	botToken := os.Getenv("BOT_TOKEN")
+	sheetsID := os.Getenv("GOOGLE_SHEETS_ID")
+	apiKey := os.Getenv("GOOGLE_API_KEY")
+	groupChatIDStr := os.Getenv("GROUP_CHAT_ID")
+	socketPath := os.Getenv("SOCKET_PATH")
 
 	if botToken == "" || sheetsID == "" || apiKey == "" || groupChatIDStr == "" {
-		log.Fatal("missing required env vars: bot_token, google_sheets_id, google_api_key, group_chat_id")
+		log.Fatal("missing required env vars: BOT_TOKEN, GOOGLE_SHEETS_ID, GOOGLE_API_KEY, GROUP_CHAT_ID")
 	}
 
 	groupChatID, err := strconv.ParseInt(groupChatIDStr, 10, 64)
 	if err != nil {
-		log.Fatalf("invalid group_chat_id %q: %v", groupChatIDStr, err) //nolint:gosec // groupChatIDStr is a trusted env var
+		log.Fatalf("invalid GROUP_CHAT_ID %q: %v", groupChatIDStr, err) //nolint:gosec // groupChatIDStr is a trusted env var
 	}
 
 	if socketPath == "" {

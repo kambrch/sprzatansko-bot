@@ -10,7 +10,6 @@ Primary goals:
 
 - ensure every week has assigned cleaning duty
 - remind responsible members
-- enforce assignment when nobody volunteers
 
 ## 2. System Architecture
 
